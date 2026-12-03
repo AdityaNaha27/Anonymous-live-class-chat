@@ -1,0 +1,148 @@
+// Anonymous live-class Q&A. Similar questions are grouped with a free local model (all-MiniLM-L6-v2).
+// Setup:  npm install      Run:  TEACHER_PIN=yourpin node server.js   ->  http://localhost:3000
+// If the model can't load, it falls back to simple keyword matching.
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const PORT = process.env.PORT || 3000;
+const TEACHER_PIN = process.env.TEACHER_PIN || 'teach123';
+const THRESHOLD = Number(process.env.SIMILARITY) || 0.65;   // 0-1; raise to group less, lower to group more
+const rooms = {};      // code -> { questions, usedIds, clients:Set, groups, mode }
+const sessions = {};   // token -> { room, role, anon }
+
+const room = c => rooms[c] || (rooms[c] = { questions: [], usedIds: new Set(), clients: new Set(), seq: 0, groups: [], mode: 'none' });
+function newAnonId(r) {                       // unique 4-digit ID per room
+  if (r.usedIds.size >= 9000) return null;
+  let id; do { id = String(1000 + crypto.randomInt(9000)); } while (r.usedIds.has(id));
+  r.usedIds.add(id); return id;
+}
+
+// ---------- grouping similar questions ----------
+let extractorP = null, warned = false;
+const getExtractor = () => extractorP || (extractorP = import('@xenova/transformers')
+  .then(m => m.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')));   // downloads ~25 MB on first run
+async function embedGroups(open) {           // open is oldest-first, so the first question becomes the card title
+  const ext = await getExtractor(), todo = open.filter(q => !q.vec);
+  if (todo.length) { const out = await ext(todo.map(q => q.text), { pooling: 'mean', normalize: true });
+    out.tolist().forEach((v, i) => todo[i].vec = v); }
+  const parent = open.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  for (let i = 0; i < open.length; i++) for (let j = i + 1; j < open.length; j++) {
+    let dot = 0; for (let k = 0; k < open[i].vec.length; k++) dot += open[i].vec[k] * open[j].vec[k];   // cosine (vectors are normalized)
+    if (dot >= THRESHOLD) parent[find(j)] = find(i);
+  }
+  const by = {}; open.forEach((q, i) => (by[find(i)] = by[find(i)] || []).push(q));
+  return Object.values(by).filter(g => g.length > 1).map(g => ({ ids: g.map(q => q.id), summary: g[0].text.slice(0, 160) }));
+}
+
+const STOP = new Set('a an the i me my we you is are was were am be do does did how what why when where which who can could should would to of in on at for with and or but it this that these those not no so if as by from about into please help question get got have has just really'.split(' '));
+const words = t => new Set(t.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)));
+function localGroups(open) {                  // fallback: word overlap (Jaccard), merged with union-find
+  const ws = open.map(q => words(q.text)), parent = open.map((_, i) => i);
+  const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  for (let i = 0; i < open.length; i++) for (let j = i + 1; j < open.length; j++) {
+    const shared = [...ws[i]].filter(w => ws[j].has(w)).length, union = ws[i].size + ws[j].size - shared;
+    if (shared >= 2 && shared / union >= 0.5) parent[find(j)] = find(i);
+  }
+  const by = {}; open.forEach((q, i) => (by[find(i)] = by[find(i)] || []).push(q));
+  return Object.values(by).filter(g => g.length > 1).map(g => ({ ids: g.map(q => q.id), summary: g[0].text.slice(0, 160) }));
+}
+
+async function regroup(code) {
+  const r = rooms[code];
+  if (![...r.clients].some(c => c.session.role === 'teacher')) return;   // only work when a teacher is watching
+  const open = r.questions.filter(q => !q.resolved).slice(-80);
+  let groups = [], mode = 'keywords';
+  if (open.length >= 2) {
+    try { groups = await embedGroups(open); mode = 'ai'; }
+    catch (e) { if (!warned) { warned = true; console.log('Model unavailable, using keyword matching:', e.message); } groups = localGroups(open); }
+  }
+  const valid = new Set(open.map(q => q.id)), seen = new Set();
+  r.groups = groups.map(g => ({ summary: String(g.summary || '').slice(0, 200),
+    ids: (g.ids || []).filter(i => valid.has(i) && !seen.has(i) && seen.add(i)) })).filter(g => g.ids.length >= 2);
+  r.mode = mode; broadcast(code);
+}
+const timers = {};
+const scheduleGroup = code => { clearTimeout(timers[code]); timers[code] = setTimeout(() => regroup(code), 2500); };
+
+function groupsFor(r) {                       // "people" = distinct askers + "me too" voters across the group
+  const byId = new Map(r.questions.map(q => [q.id, q]));
+  return r.groups.map(g => {
+    const qs = g.ids.map(i => byId.get(i)).filter(q => q && !q.resolved);
+    if (qs.length < 2) return null;
+    const p = new Set(); qs.forEach(q => { p.add(q.token); q.voters.forEach(v => p.add(v)); });
+    return { ids: qs.map(q => q.id), summary: g.summary, people: p.size };
+  }).filter(Boolean);
+}
+function snapshot(code, s) {                  // tokens never leave the server
+  const r = rooms[code];
+  return { you: { role: s.role, anon: s.anon, room: code },
+    groups: s.role === 'teacher' ? groupsFor(r) : [], grouping: r.mode,
+    questions: r.questions.map(q => ({
+      id: q.id, anon: q.anon, text: q.text, time: q.time, resolved: q.resolved,
+      replies: q.replies, votes: q.voters.size, voted: q.voters.has(s.token), mine: q.token === s.token })) };
+}
+function broadcast(code) {
+  for (const c of rooms[code].clients) c.res.write(`data: ${JSON.stringify(snapshot(code, c.session))}\n\n`);
+}
+const body = req => new Promise(ok => { let d = ''; req.on('data', c => (d += c, d.length > 1e5 && req.destroy()));
+  req.on('end', () => { try { ok(JSON.parse(d || '{}')); } catch { ok({}); } }); });
+const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+const clean = t => String(t || '').trim().slice(0, 500);
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (req.method === 'GET' && url.pathname === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
+  }
+  if (req.method === 'GET' && url.pathname === '/events') {
+    const s = sessions[url.searchParams.get('token')];
+    if (!s) return send(res, 401, { error: 'Session expired. Please join again.' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    const client = { res, session: s }; rooms[s.room].clients.add(client);
+    res.write(`data: ${JSON.stringify(snapshot(s.room, s))}\n\n`);
+    if (s.role === 'teacher') scheduleGroup(s.room);
+    const beat = setInterval(() => res.write(': ping\n\n'), 25000);
+    return req.on('close', () => { clearInterval(beat); rooms[s.room].clients.delete(client); });
+  }
+  if (req.method !== 'POST') return send(res, 404, {});
+  const b = await body(req);
+
+  if (url.pathname === '/api/join') {
+    let s = sessions[b.token];
+    if (!s) {
+      const code = String(b.room || '').trim().toUpperCase().slice(0, 20);
+      if (!code) return send(res, 400, { error: 'Enter a class code.' });
+      const role = b.role === 'teacher' ? 'teacher' : 'student';
+      if (role === 'teacher' && b.pin !== TEACHER_PIN) return send(res, 403, { error: 'Wrong teacher PIN.' });
+      const r = room(code), anon = role === 'student' ? newAnonId(r) : null;
+      if (role === 'student' && !anon) return send(res, 503, { error: 'Class is full.' });
+      const token = crypto.randomBytes(16).toString('hex');
+      s = sessions[token] = { token, room: code, role, anon, last: 0 };
+    }
+    return send(res, 200, { token: s.token });
+  }
+
+  const s = sessions[b.token];
+  if (!s) return send(res, 401, { error: 'Session expired. Please join again.' });
+  const r = rooms[s.room];
+  const targets = (Array.isArray(b.ids) ? b.ids : [b.id]).map(id => r.questions.find(x => x.id === id)).filter(Boolean);
+
+  if (url.pathname === '/api/ask' && s.role === 'student') {
+    const text = clean(b.text);
+    if (!text) return send(res, 400, { error: 'Type a question first.' });
+    if (Date.now() - s.last < 3000) return send(res, 429, { error: 'Easy there. Wait a few seconds between questions.' });
+    s.last = Date.now();
+    r.questions.push({ id: ++r.seq, anon: s.anon, token: s.token, text, time: Date.now(), resolved: false, replies: [], voters: new Set() });
+    scheduleGroup(s.room);
+  } else if (url.pathname === '/api/vote' && targets[0] && s.role === 'student') {
+    const q = targets[0]; q.voters.has(s.token) ? q.voters.delete(s.token) : q.voters.add(s.token);
+  } else if (url.pathname === '/api/reply' && targets.length && s.role === 'teacher') {
+    const text = clean(b.text); if (text) targets.forEach(q => q.replies.push({ text, time: Date.now() }));
+  } else if (url.pathname === '/api/resolve' && targets.length && s.role === 'teacher') {
+    const to = !targets[0].resolved; targets.forEach(q => q.resolved = to); scheduleGroup(s.room);
+  } else return send(res, 400, { error: 'Not allowed.' });
+  broadcast(s.room); send(res, 200, { ok: true });
+}).listen(PORT, () => {
+  console.log(`Class chat running at http://localhost:${PORT}  (teacher PIN: ${TEACHER_PIN})`);
+  console.log('Loading the similarity model (first run downloads ~25 MB)...');
+  getExtractor().then(() => console.log('Similarity model ready.')).catch(e => { warned = true; console.log('Model could not load, using keyword matching:', e.message); });
+});

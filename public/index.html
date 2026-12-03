@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Anything · Live class Q&amp;A</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#14261f;--muted:#5f7169;--line:#dbe4df;--green:#12392e;--green2:#1d5444;--gold:#f2b632;--goldInk:#3a2a00;--mint:#e3f2ea;--ok:#1b7a4f;--bad:#b3261e;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1815;--card:#16241f;--ink:#e8f0ec;--muted:#93a69d;--line:#27382f;--green:#0a211a;--green2:#2c7a63;--mint:#1c3329}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:16px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+h1,h2,.badge{font-family:'Bricolage Grotesque',Figtree,sans-serif}
+button,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+/* join */
+.join{max-width:440px;margin:0 auto;padding:12vh 20px 40px}
+.join h1{font-size:2.6rem;line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+.join p{color:var(--muted);margin:0 0 24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+label{display:block;font-weight:600;margin:14px 0 6px;font-size:.92rem}
+input,textarea{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;padding:9px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:600;cursor:pointer;background:var(--gold);color:var(--goldInk)}
+.btn:hover{filter:brightness(1.05)}.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--ink)}
+.btn.full{width:100%;margin-top:20px;padding:13px}
+.err{color:var(--bad);font-weight:500;min-height:1.4em;margin:10px 0 0}
+/* app */
+header{background:var(--green);color:#fff;padding:14px 20px}
+.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.25rem}
+.room{opacity:.75;font-size:.9rem}
+.badge{background:var(--gold);color:var(--goldInk);padding:6px 14px;border-radius:999px;font-weight:800}
+.badge.t{background:#fff;color:var(--green)}
+.who-bar{display:flex;align-items:center;gap:10px}
+.out{background:none;border:1.5px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;cursor:pointer}
+.out:hover{background:rgba(255,255,255,.12)}
+main{max-width:760px;margin:0 auto;padding:20px}
+.ask textarea{min-height:84px;resize:vertical}
+.ask .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.hint{color:var(--muted);font-size:.88rem}
+.stats{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.stat b{display:block;font:800 1.5rem 'Bricolage Grotesque'}.stat span{color:var(--muted);font-size:.85rem}
+.tabs{display:flex;gap:8px;margin:18px 0 12px}
+.tabs button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.q{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:12px}
+.q.done{border-left-color:var(--ok);opacity:.85}
+.q.mine{box-shadow:0 0 0 2px var(--mint) inset}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:6px}
+.who{font-weight:600;color:var(--ink)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;font-size:1.05rem}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.me2{border:1.5px solid var(--line);background:none;border-radius:999px;padding:5px 13px;cursor:pointer;font-weight:600}
+.me2[aria-pressed=true]{background:var(--mint);border-color:var(--green2);color:var(--green2)}
+.me2:disabled{cursor:default;opacity:.7}
+.tag{background:var(--mint);color:var(--ok);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600}
+.reply{background:var(--mint);border-radius:10px;padding:10px 12px;margin-top:10px}
+.reply small{display:block;color:var(--muted);font-weight:600}
+.rbox{display:flex;gap:8px;margin-top:10px}.rbox input{flex:1}
+.group{border-left-color:var(--green2)}
+.sum{font-weight:600;font-size:1.1rem}
+details{margin:0 0 12px}summary{cursor:pointer;color:var(--green2);font-weight:600}
+.orig{margin:6px 0 0;color:var(--muted);overflow-wrap:anywhere}.orig b{color:var(--ink)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;border:2px dashed var(--line);border-radius:14px}
+</style></head><body>
+
+<section id="join" class="join">
+  <h1>Ask anything.<br>Nobody will know it was you.</h1>
+  <p>Send questions to your teacher during class. You’ll appear as a random number, like Anonymous 3541.</p>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="I am a">
+      <button id="rs" aria-pressed="true">I’m a student</button><button id="rt" aria-pressed="false">I’m a teacher</button>
+    </div>
+    <label for="code">Class code</label><input id="code" placeholder="e.g. CS180-LAB3" autocomplete="off">
+    <div id="pinwrap" class="hide"><label for="pin">Teacher PIN</label><input id="pin" type="password" autocomplete="off"></div>
+    <button id="go" class="btn full">Join class</button>
+    <p id="jerr" class="err" role="alert"></p>
+  </div>
+</section>
+
+<div id="app" class="hide">
+  <header><div class="bar">
+    <div><div class="brand">Ask Anything</div><div class="room" id="roomname"></div></div>
+    <div class="who-bar"><span id="badge" class="badge"></span><button id="logout" class="out">Log out</button></div>
+  </div></header>
+  <main>
+    <div id="stud" class="panel ask hide">
+      <label for="qtext" style="margin-top:0">Your question</label>
+      <textarea id="qtext" maxlength="500" placeholder="What are you stuck on? Only the class sees “Anonymous”, never your name."></textarea>
+      <div class="row"><span class="hint" id="count">0 / 500</span><button id="send" class="btn">Send question</button></div>
+      <p id="aerr" class="err" role="alert"></p>
+    </div>
+    <div id="stats" class="stats hide"></div>
+    <p id="gnote" class="hint hide" style="margin:0 0 4px"></p>
+    <div class="tabs" role="group" aria-label="Filter">
+      <button data-f="open" aria-pressed="true">Open</button><button data-f="done" aria-pressed="false">Answered</button>
+    </div>
+    <div id="feed"></div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let role = 'student', token = sessionStorage.getItem('token'), state = null, filter = 'open', es;
+const post = (p, b) => fetch('/api/' + p, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token, ...b }) }).then(r => r.json());
+
+function setRole(r){ role = r; $('rs').setAttribute('aria-pressed', r==='student'); $('rt').setAttribute('aria-pressed', r==='teacher'); $('pinwrap').classList.toggle('hide', r!=='teacher'); }
+$('rs').onclick = () => setRole('student'); $('rt').onclick = () => setRole('teacher');
+
+async function join(){
+  $('jerr').textContent = '';
+  const d = await fetch('/api/join', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ room:$('code').value, role, pin:$('pin').value, token }) }).then(r => r.json());
+  if (d.error) { $('jerr').textContent = d.error; return; }
+  token = d.token; sessionStorage.setItem('token', token); connect();
+}
+$('go').onclick = join;
+$('code').onkeydown = $('pin').onkeydown = e => { if (e.key === 'Enter') join(); };
+
+function connect(){
+  if (es) es.close();
+  es = new EventSource('/events?token=' + token);
+  es.onmessage = e => { state = JSON.parse(e.data); $('join').classList.add('hide'); $('app').classList.remove('hide'); render(); };
+  es.onerror = () => { if (es.readyState === EventSource.CLOSED) { sessionStorage.removeItem('token'); token = null; location.reload(); } };
+}
+
+$('logout').onclick = () => {
+  if (state && state.you.role === 'student' && !confirm('Log out? If you join again, you will get a new anonymous number.')) return;
+  if (es) es.close();
+  sessionStorage.removeItem('token'); token = null; state = null;
+  location.reload();
+};
+$('qtext').oninput = () => $('count').textContent = $('qtext').value.length + ' / 500';
+$('send').onclick = async () => {
+  const d = await post('ask', { text: $('qtext').value });
+  $('aerr').textContent = d.error || '';
+  if (!d.error) { $('qtext').value = ''; $('count').textContent = '0 / 500'; }
+};
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m/60) + ' h ago'; };
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+const openGroups = new Set();
+function replyBox(ids, key, drafts, ph){
+  const box = el('div','rbox'), i = el('input'); i.placeholder = ph; i.dataset.id = key; i.value = drafts[key] || '';
+  const s = el('button','btn','Reply'); const go = () => { if (i.value.trim()) { post('reply', { ids, text:i.value }); i.value = ''; } };
+  s.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); }; box.append(i, s); return box;
+}
+function questionCard(q, t, drafts){
+  const c = el('article', 'q' + (q.resolved ? ' done' : '') + (q.mine ? ' mine' : ''));
+  const m = el('div','meta'); m.append(el('span','who','Anonymous ' + q.anon + (q.mine ? ' (you)' : '')), el('span',null,ago(q.time)));
+  c.append(m, el('p','text',q.text));
+  const a = el('div','acts');
+  const v = el('button','me2','👋 Me too · ' + q.votes); v.setAttribute('aria-pressed', q.voted);
+  v.title = 'Tap if you have the same question'; v.disabled = t || q.mine; v.onclick = () => post('vote', { id:q.id });
+  a.append(v);
+  if (q.resolved) a.append(el('span','tag','Answered'));
+  if (t) { const r = el('button','btn ghost', q.resolved ? 'Reopen' : 'Mark answered'); r.onclick = () => post('resolve', { id:q.id }); a.append(r); }
+  c.append(a);
+  q.replies.forEach(r => { const d = el('div','reply'); d.append(el('small',null,'Teacher · ' + ago(r.time)), el('span',null,r.text)); c.append(d); });
+  if (t) c.append(replyBox([q.id], String(q.id), drafts, 'Write a reply for the class…'));
+  return c;
+}
+function groupCard(g, ms, drafts){
+  const c = el('article','q group'), key = 'g' + g.ids[0];
+  const m = el('div','meta'); m.append(el('span','who','🔗 ' + ms.length + ' similar questions · ' + g.people + ' students'), el('span',null,ago(Math.max(...ms.map(q => q.time)))));
+  c.append(m, el('p','text sum', g.summary || ms[0].text));
+  const d = document.createElement('details'); d.open = openGroups.has(key);
+  d.ontoggle = () => { d.open ? openGroups.add(key) : openGroups.delete(key); };
+  d.append(el('summary',null,'See the original questions'));
+  ms.forEach(q => { const p = el('p','orig'); p.append(el('b',null,'Anonymous ' + q.anon + ': '), document.createTextNode(q.text)); d.append(p); });
+  c.append(d);
+  const a = el('div','acts'), r = el('button','btn ghost','Mark all answered'); r.onclick = () => post('resolve', { ids:g.ids }); a.append(r); c.append(a);
+  c.append(replyBox(g.ids, key, drafts, 'Answer everyone at once…'));
+  return c;
+}
+function render(){
+  const t = state.you.role === 'teacher';
+  $('roomname').textContent = 'Class ' + state.you.room;
+  $('badge').textContent = t ? 'Teacher view' : 'You are Anonymous ' + state.you.anon;
+  $('badge').classList.toggle('t', t);
+  $('stud').classList.toggle('hide', t); $('stats').classList.toggle('hide', !t);
+  const qs = state.questions, open = qs.filter(q => !q.resolved), done = qs.filter(q => q.resolved);
+  // build the list: for teachers, similar open questions are merged into one card
+  let items;
+  if (t && filter === 'open') {
+    const byId = new Map(open.map(q => [q.id, q])), used = new Set(); items = [];
+    (state.groups || []).forEach(g => { const ms = g.ids.map(i => byId.get(i)).filter(Boolean);
+      if (ms.length > 1) { ms.forEach(q => used.add(q.id)); items.push({ w:g.people, time:Math.max(...ms.map(q => q.time)), g, ms }); } });
+    open.filter(q => !used.has(q.id)).forEach(q => items.push({ w:1 + q.votes, time:q.time, q }));
+  } else items = (filter === 'open' ? open : done).map(q => ({ w:q.votes, time:q.time, q }));
+  items.sort((a,b) => b.w - a.w || b.time - a.time);
+  if (t) {
+    const merged = (state.groups || []).reduce((n, g) => n + g.ids.length - 1, 0);
+    $('stats').replaceChildren(...[[open.length,'open questions'],[done.length,'answered'],[merged,'duplicates merged']]
+      .map(([n,l]) => { const s = el('div','stat'); s.append(el('b',null,n), el('span',null,l)); return s; }));
+    $('gnote').classList.remove('hide');
+    $('gnote').textContent = state.grouping === 'ai' ? '✨ Similar questions are grouped by an AI model running on this server.'
+      : 'Similar questions are grouped by keyword matching (the AI model could not load).';
+  } else $('gnote').classList.add('hide');
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+  // keep half-typed replies when the feed refreshes
+  const drafts = {}; document.querySelectorAll('.rbox input').forEach(i => drafts[i.dataset.id] = i.value);
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
+  if (!items.length) {
+    const msg = filter === 'open' ? (t ? 'No open questions. Students’ questions will show up here live.' : 'No questions yet. Be the first to ask!') : 'Nothing answered yet.';
+    $('feed').replaceChildren(el('div','empty',msg)); return;
+  }
+  $('feed').replaceChildren(...items.map(it => it.g ? groupCard(it.g, it.ms, drafts) : questionCard(it.q, t, drafts)));
+  if (focused) { const f = document.querySelector(`.rbox input[data-id="${focused}"]`); if (f) f.focus(); }
+}
+setInterval(() => state && render(), 60000);
+if (token) connect();
+</script></body></html>
