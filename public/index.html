@@ -4,8 +4,10 @@
 <title>Ask Anything · Live class Q&amp;A</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f7f5;--card:#fff;--ink:#14261f;--muted:#5f7169;--line:#dbe4df;--green:#12392e;--green2:#1d5444;--gold:#f2b632;--goldInk:#3a2a00;--mint:#e3f2ea;--ok:#1b7a4f;--bad:#b3261e;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1815;--card:#16241f;--ink:#e8f0ec;--muted:#93a69d;--line:#27382f;--green:#0a211a;--green2:#2c7a63;--mint:#1c3329}}
+:root{--bg:#f4f7f5;--card:#fff;--ink:#14261f;--muted:#5f7169;--line:#dbe4df;--green:#12392e;--green2:#1d5444;--gold:#f2b632;--goldInk:#3a2a00;--mint:#e3f2ea;--ok:#1b7a4f;--bad:#b3261e;color-scheme:light dark;
+  --codebg:#f8faf9;--tk-k:#7c3aed;--tk-s:#b45309;--tk-c:#637069;--tk-n:#0e7490;--tk-a:#be185d;--tk-t:#1d4ed8}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1815;--card:#16241f;--ink:#e8f0ec;--muted:#93a69d;--line:#27382f;--green:#0a211a;--green2:#2c7a63;--mint:#1c3329;
+  --codebg:#101c18;--tk-k:#c4a7ff;--tk-s:#f5b971;--tk-c:#8a9e95;--tk-n:#67d3e6;--tk-a:#f49ac1;--tk-t:#8cb8ff}}
 *{box-sizing:border-box}html,body{margin:0}
 body{font:16px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 h1,h2,.badge{font-family:'Bricolage Grotesque',Figtree,sans-serif}
@@ -57,23 +59,49 @@ main{max-width:760px;margin:0 auto;padding:20px}
 .me2[aria-pressed=true]{background:var(--mint);border-color:var(--green2);color:var(--green2)}
 .me2:disabled{cursor:default;opacity:.7}
 .tag{background:var(--mint);color:var(--ok);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600}
-.reply{background:var(--mint);border-radius:10px;padding:10px 12px;margin-top:10px}
-.reply small{display:block;color:var(--muted);font-weight:600}
 .rbox{display:flex;gap:8px;margin-top:10px}.rbox input{flex:1}
 .group{border-left-color:var(--green2)}
 .sum{font-weight:600;font-size:1.1rem}
 details{margin:0 0 12px}summary{cursor:pointer;color:var(--green2);font-weight:600}
 .orig{margin:6px 0 0;color:var(--muted);overflow-wrap:anywhere}.orig b{color:var(--ink)}
 .empty{text-align:center;color:var(--muted);padding:40px 10px;border:2px dashed var(--line);border-radius:14px}
+/* code blocks: highlighted <pre> with line numbers; editors overlay a transparent textarea on the same grid cell */
+.code{display:grid;grid-template-columns:auto 1fr;max-height:24rem;overflow:auto;margin:0 0 12px;background:var(--codebg);border:1.5px solid var(--line);border-radius:10px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;tab-size:4}
+.code pre,.code textarea{margin:0;padding:10px 12px;font:inherit;letter-spacing:0;white-space:pre;tab-size:4}
+.code-ln{position:sticky;left:0;z-index:1;text-align:right;color:var(--muted);background:var(--codebg);border-right:1px solid var(--line);user-select:none;padding-right:10px!important}
+.code-cell{display:grid;min-width:max-content}
+.code-cell>*{grid-area:1/1}
+.code.edit .code-cell{min-height:8em}
+.code textarea{width:100%;border:0;border-radius:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);resize:none;overflow:hidden;outline:none}
+.code.edit:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.code textarea::selection{background:rgba(242,182,50,.35);-webkit-text-fill-color:transparent}
+.tk-k{color:var(--tk-k);font-weight:600}.tk-s{color:var(--tk-s)}.tk-c{color:var(--tk-c);font-style:italic}
+.tk-n,.tk-l{color:var(--tk-n)}.tk-a{color:var(--tk-a)}.tk-t{color:var(--tk-t)}
+.ask label{margin-top:0}
+/* comments */
+.cmts{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cmts-h{font-size:.85rem;font-weight:600;color:var(--muted);margin:0}
+.cmt{background:var(--bg);border-radius:10px;padding:9px 12px;margin-top:8px}.cmt.reply{background:var(--mint)}
+.cmeta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.85rem}
+.ctext{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 0}
+.cmt .code{margin:8px 0 0;background:var(--card)}.cmt .code-ln{background:var(--card)}
+.up{margin-top:6px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:2px 11px;cursor:pointer;font-weight:600;font-size:.85rem;color:var(--muted)}
+.up[aria-pressed=true]{background:var(--mint);border-color:var(--green2);color:var(--green2)}
+.up:disabled{cursor:default;opacity:.6}
+.rwrap{margin-top:10px}.rwrap .rbox{margin-top:0}.rwrap .code{margin-bottom:8px}
+.btn.ghost[aria-pressed=true]{background:var(--mint);border-color:var(--green2);color:var(--green2)}
+.orig+.code{margin-top:6px}
 </style></head><body>
 
 <section id="join" class="join">
   <h1>Ask anything.<br>Nobody will know it was you.</h1>
-  <p>Send questions to your teacher during class. You’ll appear as a random number, like Anonymous 3541.</p>
+  <p>Send questions to your teacher during class, with code if you need it. Everyone else only sees “Student”.</p>
   <div class="panel">
     <div class="seg" role="group" aria-label="I am a">
       <button id="rs" aria-pressed="true">I’m a student</button><button id="rt" aria-pressed="false">I’m a teacher</button>
     </div>
+    <label for="user">Username</label><input id="user" placeholder="e.g. alex" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24">
+    <p class="hint" style="margin:6px 0 0">Only you see this. Your questions and comments show as “Student” to everyone else, and teachers show as “Teacher”.</p>
     <label for="code">Class code</label><input id="code" placeholder="e.g. CS180-LAB3" autocomplete="off">
     <div id="pinwrap" class="hide"><label for="pin">Teacher PIN</label><input id="pin" type="password" autocomplete="off"></div>
     <button id="go" class="btn full">Join class</button>
@@ -88,9 +116,11 @@ details{margin:0 0 12px}summary{cursor:pointer;color:var(--green2);font-weight:6
   </div></header>
   <main>
     <div id="stud" class="panel ask hide">
-      <label for="qtext" style="margin-top:0">Your question</label>
-      <textarea id="qtext" maxlength="500" placeholder="What are you stuck on? Only the class sees “Anonymous”, never your name."></textarea>
-      <div class="row"><span class="hint" id="count">0 / 500</span><button id="send" class="btn">Send question</button></div>
+      <div id="codewrap" class="hide"><label for="qcode-in">Java code <span class="hint">(optional)</span></label><div id="qcode"></div></div>
+      <label for="qtext">Your question</label>
+      <textarea id="qtext" maxlength="500" placeholder="What are you stuck on?"></textarea>
+      <div class="row"><span class="hint" id="count">0 / 500</span>
+        <span class="acts"><button id="qcodebtn" class="btn ghost" aria-pressed="false" aria-controls="codewrap" title="Add Java code to your question">&lt;/&gt; Code</button><button id="send" class="btn">Send question</button></span></div>
       <p id="aerr" class="err" role="alert"></p>
     </div>
     <div id="stats" class="stats hide"></div>
@@ -113,12 +143,12 @@ $('rs').onclick = () => setRole('student'); $('rt').onclick = () => setRole('tea
 async function join(){
   $('jerr').textContent = '';
   const d = await fetch('/api/join', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ room:$('code').value, role, pin:$('pin').value, token }) }).then(r => r.json());
+    body: JSON.stringify({ user:$('user').value, room:$('code').value, role, pin:$('pin').value, token }) }).then(r => r.json());
   if (d.error) { $('jerr').textContent = d.error; return; }
   token = d.token; sessionStorage.setItem('token', token); connect();
 }
 $('go').onclick = join;
-$('code').onkeydown = $('pin').onkeydown = e => { if (e.key === 'Enter') join(); };
+$('user').onkeydown = $('code').onkeydown = $('pin').onkeydown = e => { if (e.key === 'Enter') join(); };
 
 function connect(){
   if (es) es.close();
@@ -127,33 +157,130 @@ function connect(){
   es.onerror = () => { if (es.readyState === EventSource.CLOSED) { sessionStorage.removeItem('token'); token = null; location.reload(); } };
 }
 
-$('logout').onclick = () => {
-  if (state && state.you.role === 'student' && !confirm('Log out? If you join again, you will get a new anonymous number.')) return;
+$('logout').onclick = async () => {
   if (es) es.close();
+  try { await post('logout', {}); } catch {}   // ends the session on the server; reload regardless
   sessionStorage.removeItem('token'); token = null; state = null;
   location.reload();
 };
-$('qtext').oninput = () => $('count').textContent = $('qtext').value.length + ' / 500';
-$('send').onclick = async () => {
-  const d = await post('ask', { text: $('qtext').value });
-  $('aerr').textContent = d.error || '';
-  if (!d.error) { $('qtext').value = ''; $('count').textContent = '0 / 500'; }
-};
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
-
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m/60) + ' h ago'; };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
-const openGroups = new Set();
-function replyBox(ids, key, drafts, ph){
-  const box = el('div','rbox'), i = el('input'); i.placeholder = ph; i.dataset.id = key; i.value = drafts[key] || '';
-  const s = el('button','btn','Reply'); const go = () => { if (i.value.trim()) { post('reply', { ids, text:i.value }); i.value = ''; } };
-  s.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); }; box.append(i, s); return box;
+// ---------- Java highlighting + code editor ----------
+const JAVA_KW = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if '
+  + 'implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this '
+  + 'throw throws transient try void volatile while var record yield sealed permits').split(' '));
+const JAVA_LIT = new Set(['true', 'false', 'null']);
+// groups: 1 comment, 2 string/char/text block, 3 annotation, 4 number, 5 identifier. Unclosed comments/strings run to the end, like a real editor.
+const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*)|("""[\s\S]*?(?:"""|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_$][\w$]*)|(\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*\.?[\d_]*(?:[eE][+-]?\d+)?)[lLfFdD]?\b)|([A-Za-z_$][\w$]*)/g;
+function highlight(code, into){             // builds DOM nodes (never innerHTML), so code text can't inject markup
+  const f = document.createDocumentFragment(); let last = 0, m; JAVA_TOKEN.lastIndex = 0;
+  while ((m = JAVA_TOKEN.exec(code))) {
+    if (m.index > last) f.append(code.slice(last, m.index));
+    const w = m[5], cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'a' : m[4] ? 'n'
+      : JAVA_KW.has(w) ? 'k' : JAVA_LIT.has(w) ? 'l' : /^[A-Z]/.test(w) ? 't' : null;
+    f.append(cls ? el('span', 'tk-' + cls, m[0]) : m[0]); last = JAVA_TOKEN.lastIndex;
+  }
+  f.append(code.slice(last)); into.replaceChildren(f);
+}
+function codeBlock(code){                   // read-only highlighted block with line numbers
+  const box = el('div','code'), nums = el('pre','code-ln'), cell = el('div','code-cell'), pre = el('pre','code-hl');
+  nums.setAttribute('aria-hidden', 'true'); cell.append(pre); box.append(nums, cell);
+  const paint = v => { highlight(v, pre); nums.textContent = v.split('\n').map((_, i) => i + 1).join('\n'); };
+  paint(code); return { box, cell, pre, paint };
+}
+function codeEditor(key, value, label){     // transparent textarea over the highlighted <pre>; both size to the same text
+  const b = codeBlock(''), ta = el('textarea');
+  Object.assign(ta, { value: value || '', spellcheck: false, wrap: 'off', maxLength: 5000 });
+  ta.setAttribute('aria-label', label); ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off');
+  if (key) ta.dataset.id = key;
+  b.pre.setAttribute('aria-hidden', 'true'); b.box.classList.add('edit'); b.cell.append(ta);
+  const paint = () => { b.paint(ta.value); b.pre.append('\n'); };   // extra newline keeps a trailing empty line as tall as the textarea's
+  ta.addEventListener('input', paint); ta.addEventListener('keydown', e => editKey(e, ta));
+  paint(); return { box: b.box, ta, paint };
+}
+const INDENT = '    ';
+function insertText(ta, text){              // execCommand keeps the browser's undo history; setRangeText is the fallback
+  if (!document.execCommand('insertText', false, text)) {
+    ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
+  }
+}
+function editKey(e, ta){
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const v = ta.value, s = ta.selectionStart, line = v.slice(v.lastIndexOf('\n', s - 1) + 1, s);
+  if (e.key === 'Enter' && !e.shiftKey) {   // keep indentation, add a level after '{', and split '{}' onto three lines
+    e.preventDefault();
+    const indent = line.match(/^[ \t]*/)[0], opens = /\{\s*$/.test(line), closes = opens && /^[ \t]*\}/.test(v.slice(ta.selectionEnd));
+    const tail = closes ? '\n' + indent : '';
+    insertText(ta, '\n' + indent + (opens ? INDENT : '') + tail);
+    if (tail) ta.selectionStart = ta.selectionEnd = ta.selectionStart - tail.length;
+  } else if (e.key === '}' && s === ta.selectionEnd && /^[ \t]+$/.test(line)) {   // '}' on a blank indented line steps back one level
+    e.preventDefault();
+    const cut = line.endsWith('\t') ? 1 : line.endsWith(INDENT) ? INDENT.length : line.length;
+    ta.setSelectionRange(s - cut, s); insertText(ta, '}');
+  }
+}
+
+const ask = codeEditor(null, '', 'Java code (optional)'); ask.ta.id = 'qcode-in'; $('qcode').append(ask.box);
+$('qtext').oninput = () => $('count').textContent = $('qtext').value.length + ' / 500';
+$('send').onclick = async () => {
+  const d = await post('ask', { text: $('qtext').value, code: codeShown() ? ask.ta.value : '' });
+  $('aerr').textContent = d.error || '';
+  if (!d.error) { $('qtext').value = ''; $('count').textContent = '0 / 500'; ask.ta.value = ''; ask.paint(); showCode(false); }
+};
+// each student opens the code box for their own question; closing it keeps the draft but the code isn't sent
+const codeShown = () => !$('codewrap').classList.contains('hide');
+const showCode = on => { $('codewrap').classList.toggle('hide', !on); $('qcodebtn').setAttribute('aria-pressed', on); if (on) ask.ta.focus(); };
+$('qcodebtn').onclick = () => showCode(!codeShown());
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+
+// the server never sends other people's names: label by role, or "you" for your own posts
+const who = q => q.mine ? 'Asked by you' : 'Student';
+const openGroups = new Set(), codeOpen = new Set(), boxErr = {};
+function commentBox(ids, key, drafts, ph){
+  const wrap = el('div','rwrap'), box = el('div','rbox'), i = el('input'); i.placeholder = ph; i.dataset.id = key; i.value = drafts[key] || '';
+  const ck = 'c' + key, ed = codeOpen.has(key) ? codeEditor(ck, drafts[ck], 'Code for your comment') : null;
+  const s = el('button','btn','Post');
+  const go = async () => {
+    const text = i.value, code = ed ? ed.ta.value : '';
+    if (!text.trim() && !code.trim()) return;
+    i.value = ''; if (ed) ed.ta.value = '';
+    const d = await post('comment', { ids, text, code });
+    if (d.error) {                          // put the draft back (the feed may have re-rendered meanwhile) so nothing typed is lost
+      boxErr[key] = d.error;
+      const fi = $('feed').querySelector(`[data-id="${key}"]`), fc = $('feed').querySelector(`[data-id="${ck}"]`);
+      if (fi && !fi.value) fi.value = text; if (fc && !fc.value) fc.value = code;
+    } else { delete boxErr[key]; codeOpen.delete(key); }
+    render();
+  };
+  s.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+  box.append(i);
+  const tg = el('button','btn ghost','</> Code'); tg.setAttribute('aria-pressed', !!ed); tg.title = 'Add Java code to this comment';
+  tg.onclick = () => { ed ? codeOpen.delete(key) : codeOpen.add(key); render(); const f = $('feed').querySelector(`[data-id="${ck}"]`); if (f) f.focus(); };
+  box.append(tg, s);
+  if (ed) wrap.append(ed.box);
+  wrap.append(box);
+  if (boxErr[key]) { const e = el('p','err',boxErr[key]); e.setAttribute('role','alert'); wrap.append(e); }
+  return wrap;
+}
+function commentItem(qid, cm){
+  const d = el('div', 'cmt' + (cm.role === 'teacher' ? ' reply' : '')), m = el('div','cmeta');
+  m.append(el('span','who',cm.mine ? 'Comment by you' : cm.role === 'teacher' ? 'Teacher' : 'Student'), el('span',null,ago(cm.time)));
+  d.append(m);
+  if (cm.text) d.append(el('p','ctext',cm.text));
+  if (cm.code) d.append(codeBlock(cm.code).box);
+  const up = el('button','up','▲ ' + cm.votes); up.setAttribute('aria-pressed', cm.voted);
+  up.setAttribute('aria-label', `Upvote comment (${cm.votes} ${cm.votes === 1 ? 'upvote' : 'upvotes'})`);
+  up.title = cm.mine ? 'You can’t upvote your own comment' : 'Upvote'; up.disabled = cm.mine;
+  up.onclick = () => post('upvote', { id:qid, cid:cm.id });
+  d.append(up); return d;
 }
 function questionCard(q, t, drafts){
   const c = el('article', 'q' + (q.resolved ? ' done' : '') + (q.mine ? ' mine' : ''));
-  const m = el('div','meta'); m.append(el('span','who','Anonymous ' + q.anon + (q.mine ? ' (you)' : '')), el('span',null,ago(q.time)));
-  c.append(m, el('p','text',q.text));
+  const m = el('div','meta'); m.append(el('span','who',who(q)), el('span',null,ago(q.time)));
+  c.append(m);
+  if (q.text) c.append(el('p','text',q.text));
+  if (q.code) c.append(codeBlock(q.code).box);
   const a = el('div','acts');
   const v = el('button','me2','👋 Me too · ' + q.votes); v.setAttribute('aria-pressed', q.voted);
   v.title = 'Tap if you have the same question'; v.disabled = t || q.mine; v.onclick = () => post('vote', { id:q.id });
@@ -161,8 +288,11 @@ function questionCard(q, t, drafts){
   if (q.resolved) a.append(el('span','tag','Answered'));
   if (t) { const r = el('button','btn ghost', q.resolved ? 'Reopen' : 'Mark answered'); r.onclick = () => post('resolve', { id:q.id }); a.append(r); }
   c.append(a);
-  q.replies.forEach(r => { const d = el('div','reply'); d.append(el('small',null,'Teacher · ' + ago(r.time)), el('span',null,r.text)); c.append(d); });
-  if (t) c.append(replyBox([q.id], String(q.id), drafts, 'Write a reply for the class…'));
+  const cs = el('section','cmts'); cs.setAttribute('aria-label','Comments');
+  cs.append(el('p','cmts-h', q.comments.length ? 'Comments · ' + q.comments.length : 'No comments yet'));
+  [...q.comments].sort((x, y) => y.votes - x.votes || x.time - y.time).forEach(cm => cs.append(commentItem(q.id, cm)));   // most upvoted first
+  cs.append(commentBox([q.id], String(q.id), drafts, t ? 'Write a reply for the class…' : 'Add a comment…'));
+  c.append(cs);
   return c;
 }
 function groupCard(g, ms, drafts){
@@ -172,19 +302,19 @@ function groupCard(g, ms, drafts){
   const d = document.createElement('details'); d.open = openGroups.has(key);
   d.ontoggle = () => { d.open ? openGroups.add(key) : openGroups.delete(key); };
   d.append(el('summary',null,'See the original questions'));
-  ms.forEach(q => { const p = el('p','orig'); p.append(el('b',null,'Anonymous ' + q.anon + ': '), document.createTextNode(q.text)); d.append(p); });
+  ms.forEach(q => { const p = el('p','orig'); p.append(el('b',null,(q.mine ? 'You' : 'Student') + ': '), document.createTextNode(q.text)); d.append(p);
+    if (q.code) d.append(codeBlock(q.code).box); });
   c.append(d);
   const a = el('div','acts'), r = el('button','btn ghost','Mark all answered'); r.onclick = () => post('resolve', { ids:g.ids }); a.append(r); c.append(a);
-  c.append(replyBox(g.ids, key, drafts, 'Answer everyone at once…'));
+  c.append(commentBox(g.ids, key, drafts, 'Answer everyone at once…'));
   return c;
 }
 function render(){
   const t = state.you.role === 'teacher';
   $('roomname').textContent = 'Class ' + state.you.room;
-  $('badge').textContent = t ? 'Teacher view' : 'You are Anonymous ' + state.you.anon;
+  $('badge').textContent = (t ? 'Teacher: ' : 'Signed in as ') + state.you.user;
   $('badge').classList.toggle('t', t);
-  $('stud').classList.toggle('hide', t); $('stats').classList.toggle('hide', !t);
-  const qs = state.questions, open = qs.filter(q => !q.resolved), done = qs.filter(q => q.resolved);
+  $('stud').classList.toggle('hide', t); $('stats').classList.toggle('hide', !t);  const qs = state.questions, open = qs.filter(q => !q.resolved), done = qs.filter(q => q.resolved);
   // build the list: for teachers, similar open questions are merged into one card
   let items;
   if (t && filter === 'open') {
@@ -203,15 +333,21 @@ function render(){
       : 'Similar questions are grouped by keyword matching (the AI model could not load).';
   } else $('gnote').classList.add('hide');
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
-  // keep half-typed replies when the feed refreshes
-  const drafts = {}; document.querySelectorAll('.rbox input').forEach(i => drafts[i.dataset.id] = i.value);
-  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
+  // keep half-typed replies (text and code), focus, caret and code scroll position when the feed refreshes
+  const drafts = {}; $('feed').querySelectorAll('[data-id]').forEach(i => drafts[i.dataset.id] = i.value);
+  const a = document.activeElement, sc = a && a.closest && a.closest('#feed .code');
+  const focused = a && a.dataset && a.dataset.id && $('feed').contains(a)
+    ? { id: a.dataset.id, s: a.selectionStart, e: a.selectionEnd, top: sc ? sc.scrollTop : 0, left: sc ? sc.scrollLeft : 0 } : null;
   if (!items.length) {
     const msg = filter === 'open' ? (t ? 'No open questions. Students’ questions will show up here live.' : 'No questions yet. Be the first to ask!') : 'Nothing answered yet.';
     $('feed').replaceChildren(el('div','empty',msg)); return;
   }
   $('feed').replaceChildren(...items.map(it => it.g ? groupCard(it.g, it.ms, drafts) : questionCard(it.q, t, drafts)));
-  if (focused) { const f = document.querySelector(`.rbox input[data-id="${focused}"]`); if (f) f.focus(); }
+  if (focused) {
+    const f = $('feed').querySelector(`[data-id="${focused.id}"]`);
+    if (f) { f.focus({ preventScroll: true }); f.setSelectionRange(focused.s, focused.e);
+      const box = f.closest('.code'); if (box) { box.scrollTop = focused.top; box.scrollLeft = focused.left; } }
+  }
 }
 setInterval(() => state && render(), 60000);
 if (token) connect();

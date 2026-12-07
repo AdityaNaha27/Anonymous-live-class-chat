@@ -9,26 +9,28 @@ Many students stay silent when they are confused because they fear being judged 
 ## Features
 
 **For students**
-- Join with a class code. No account, name, or email needed.
-- Get a random, unique 4-digit anonymous ID (kept if you refresh the page).
+- Sign in with just a username and a class code. No password or email (this is a demo).
+- Questions and comments are anonymous: others only see “Student” (or “Teacher”), and you see “Asked by you” / “Comment by you” on your own. Signing in again with the same username brings back your questions and votes.
+- Tap **</> Code** to attach Java code to a question, with live syntax highlighting and line numbers.
 - Post questions of up to 500 characters.
 - Tap **👋 Me too** on a question you also have, so the teacher sees how widespread it is.
-- See the teacher's replies directly under the questions.
+- Comment on any question, and tap **▲** to upvote other people's comments. The most upvoted comments show first.
 
 **For teachers / TAs**
-- Join with a class code and a teacher PIN.
+- Sign in with a username, class code, and teacher PIN.
+- Tap **</> Code** in any comment box to include Java code.
 - Live feed of questions, sorted by how many students are affected.
 - **Duplicate grouping:** similar questions are merged into one card with a summary, a student count, and a dropdown of the original questions.
-- Reply to a single question or answer a whole group at once.
+- Comment on a single question, or answer a whole group at once. Teacher comments are highlighted.
 - Mark questions (or groups) as answered, with Open and Answered tabs.
 - At-a-glance stats: open questions, answered questions, and duplicates merged.
 
 ## How it works
 
 - **Server:** a small Node.js HTTP server. Live updates are pushed to browsers with Server-Sent Events, and actions are sent as JSON over `POST`.
-- **Anonymity:** the server assigns each student a random ID and an internal session token. Tokens are never sent to other users, and there is no name field anywhere.
+- **Anonymity:** the server never sends anyone else's username or session token to the browser, only the author's role and whether a post is yours. Your own username appears only in your header.
 - **Duplicate grouping:** each open question is converted to an embedding by the free local model [`all-MiniLM-L6-v2`](https://huggingface.co/Xenova/all-MiniLM-L6-v2), running on the server through [`@xenova/transformers`](https://github.com/xenova/transformers.js). Questions whose meaning is close enough (cosine similarity above a threshold) are grouped. No API key is needed, and question text never leaves your machine. If the model cannot load, the server falls back to simple keyword matching.
-- **Storage:** everything is kept in memory. Restarting the server clears all classes.
+- **Storage:** a single `data.json` file next to `server.js` (classes, questions, comments, votes, upvotes, usernames, sessions). It survives restarts; delete it to start fresh. It is a demo store, not a real database.
 
 ## Getting started
 
@@ -70,9 +72,9 @@ If you don't set `TEACHER_PIN`, it defaults to `teach123`. Always set your own b
 
 ### Try it out
 
-1. Open the app in one browser window and join as a **teacher** with the class code `CS180-LAB3` and your PIN.
-2. Open a second window (a private/incognito window works well) and join as a **student** with the same class code.
-3. Open a third window and join as another student, then ask two similar questions from the two student windows. After a few seconds they merge into one card in the teacher view.
+1. Open the app in one browser window and join as a **teacher** with any username, the class code `CS180-LAB3`, and your PIN.
+2. Open a second tab and join as a **student** (for example `alice`) with the same class code.
+3. Open a third tab and join as another student (for example `bob`), then ask two similar questions from the two student windows. After a few seconds they merge into one card in the teacher view.
 
 To let other devices on the same network join, give them `http://<your-computer's-IP>:3000`.
 
@@ -92,7 +94,8 @@ Example: `SIMILARITY=0.75 TEACHER_PIN=mysecret node server.js`
 
 ```
 anon-chat/
-├── server.js          # HTTP server, live updates, anonymity, question grouping
+├── server.js          # HTTP server, live updates, anonymity, question grouping, data.json storage
+├── data.json          # created on first run (git-ignored)
 ├── package.json
 └── public/
     └── index.html     # The whole front end (HTML, CSS, JavaScript)
